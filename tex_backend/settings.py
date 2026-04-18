@@ -30,7 +30,6 @@ DEBUG = config("DEBUG", default=False, cast=bool)
 
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv())
 
-
 # Application definition
 
 INSTALLED_APPS = [
@@ -45,7 +44,6 @@ INSTALLED_APPS = [
     "djoser",
     "rest_framework_simplejwt",
     "corsheaders",
-    # "store",
     "core",
     "coupons",
     "team",
@@ -207,8 +205,11 @@ DJOSER = {
     },
     "LOGIN_FIELD": "email",
     "USER_CREATE_PASSWORD_RETYPE": True,
-    "ACTIVATION_URL": "http://localhost:8000/activate/{uid}/{token}",
-    "SEND_ACTIVATION_EMAIL": True,  # send activation email after registration
+    "EMAIL_FRONTEND_PROTOCOL": "http",
+    "EMAIL_FRONTEND_DOMAIN": "localhost:5173",
+    "EMAIL_FRONTEND_SITE_NAME": "TexScript",
+    "ACTIVATION_URL": "activate/{uid}/{token}",
+    "SEND_ACTIVATION_EMAIL": True,
     "SEND_CONFIRMATION_EMAIL": True,
     "PASSWORD_RESET_CONFIRM_URL": "password/reset/confirm/{uid}/{token}",
     "EMAIL": {
@@ -229,4 +230,6 @@ CORS_ALLOW_CREDENTIALS = True
 
 CASHFREE_APP_ID = config("CASHFREE_APP_ID", default="")
 CASHFREE_SECRET_KEY = config("CASHFREE_SECRET_KEY", default="")
-CASHFREE_BASE_URL = config("CASHFREE_BASE_URL", default="https://sandbox.cashfree.com/pg/orders")
+CASHFREE_BASE_URL = config(
+    "CASHFREE_BASE_URL", default="https://sandbox.cashfree.com/pg/orders"
+)
