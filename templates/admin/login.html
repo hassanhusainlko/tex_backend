@@ -1,0 +1,17 @@
+{% extends "admin/login.html" %}
+{% load static %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'admin/css/texscript.css' %}">
+{% endblock %}
+
+{% block branding %}
+<div class="ts-login-brand">
+    <div class="ts-login-logo">
+        <span class="ts-logo-icon">Tx</span>
+    </div>
+    <h1 class="ts-login-title">TexScript</h1>
+    <p class="ts-login-subtitle">Administration Portal</p>
+</div>
+{% endblock %}

@@ -1,0 +1,620 @@
+/* ============================================================
+   TexScript Admin — Custom Styling
+   Brand color: Indigo #4F46E5 / Dark #1e1b4b
+   ============================================================ */
+
+/* ── Google Font ─────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* ── CSS Variables ───────────────────────────────────────── */
+:root {
+    --ts-primary:       #4F46E5;
+    --ts-primary-dark:  #3730a3;
+    --ts-primary-light: #818cf8;
+    --ts-bg-dark:       #1e1b4b;
+    --ts-bg-sidebar:    #0f0e2e;
+    --ts-text-light:    #e0e7ff;
+    --ts-text-muted:    #a5b4fc;
+    --ts-accent:        #6366f1;
+    --ts-success:       #22c55e;
+    --ts-warning:       #f59e0b;
+    --ts-danger:        #ef4444;
+    --ts-border:        #e5e7eb;
+    --ts-radius:        8px;
+    --ts-shadow:        0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+}
+
+/* ── Global ──────────────────────────────────────────────── */
+body, input, select, textarea, button {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+/* ── Header / Branding bar ───────────────────────────────── */
+#header {
+    background: linear-gradient(135deg, var(--ts-bg-dark) 0%, var(--ts-primary) 100%) !important;
+    padding: 0 20px !important;
+    height: 56px !important;
+    display: flex !important;
+    align-items: center !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3) !important;
+}
+
+#header a:link, #header a:visited {
+    color: #fff !important;
+    text-decoration: none !important;
+}
+
+/* ── Logo / Brand ────────────────────────────────────────── */
+#site-name {
+    display: flex;
+    align-items: center;
+}
+
+#site-name a {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    text-decoration: none !important;
+    color: #fff !important;
+}
+
+.ts-logo-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    background: rgba(255,255,255,0.2);
+    border: 2px solid rgba(255,255,255,0.4);
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 14px;
+    color: #fff;
+    letter-spacing: -0.5px;
+}
+
+.ts-logo-text {
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.3px;
+}
+
+.ts-logo-sub {
+    font-weight: 400;
+    opacity: 0.75;
+    font-size: 14px;
+    margin-left: 2px;
+}
+
+/* ── Top nav links ───────────────────────────────────────── */
+#user-tools {
+    font-size: 12px !important;
+    color: var(--ts-text-muted) !important;
+}
+
+#user-tools a {
+    color: #c7d2fe !important;
+    border-radius: 4px;
+    padding: 2px 6px;
+    transition: background 0.2s;
+}
+
+#user-tools a:hover {
+    background: rgba(255,255,255,0.15) !important;
+    color: #fff !important;
+}
+
+/* ── Breadcrumbs ─────────────────────────────────────────── */
+div.breadcrumbs {
+    background: #f8f7ff !important;
+    border-bottom: 1px solid #e0e7ff !important;
+    padding: 10px 20px !important;
+    font-size: 13px !important;
+    color: var(--ts-primary) !important;
+}
+
+div.breadcrumbs a {
+    color: var(--ts-primary) !important;
+    font-weight: 500 !important;
+}
+
+div.breadcrumbs a:hover {
+    color: var(--ts-primary-dark) !important;
+}
+
+/* ── Sidebar / module headings ───────────────────────────── */
+#content-main .module caption,
+.module > h2,
+.module > table > caption {
+    background: var(--ts-primary) !important;
+    color: #fff !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.5px !important;
+    text-transform: uppercase !important;
+    padding: 8px 12px !important;
+    border-radius: var(--ts-radius) var(--ts-radius) 0 0 !important;
+}
+
+/* ── App index page cards ────────────────────────────────── */
+#content-main .app-list .module {
+    border-radius: var(--ts-radius) !important;
+    box-shadow: var(--ts-shadow) !important;
+    border: 1px solid #e0e7ff !important;
+    overflow: hidden !important;
+    margin-bottom: 20px !important;
+}
+
+#content-main table.module {
+    border-radius: var(--ts-radius) !important;
+    overflow: hidden !important;
+    box-shadow: var(--ts-shadow) !important;
+    border: 1px solid var(--ts-border) !important;
+}
+
+/* ── Table rows ──────────────────────────────────────────── */
+#result_list thead th {
+    background: #f1f0ff !important;
+    color: var(--ts-primary-dark) !important;
+    font-weight: 600 !important;
+    font-size: 12px !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.4px !important;
+    border-bottom: 2px solid #c7d2fe !important;
+    padding: 10px 14px !important;
+}
+
+#result_list thead th a, #result_list thead th a:visited {
+    color: var(--ts-primary-dark) !important;
+}
+
+#result_list tbody tr:nth-child(even) {
+    background: #fafafa !important;
+}
+
+#result_list tbody tr:hover {
+    background: #f0f0ff !important;
+}
+
+#result_list tbody td {
+    padding: 10px 14px !important;
+    font-size: 13px !important;
+    border-bottom: 1px solid #f0f0f0 !important;
+    vertical-align: middle !important;
+}
+
+/* ── Buttons ─────────────────────────────────────────────── */
+.button, input[type=submit], input[type=button],
+.submit-row input, a.button {
+    background: var(--ts-primary) !important;
+    color: #fff !important;
+    border: none !important;
+    border-radius: 6px !important;
+    padding: 8px 16px !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    cursor: pointer !important;
+    transition: background 0.2s, transform 0.1s !important;
+}
+
+.button:hover, input[type=submit]:hover, input[type=button]:hover,
+.submit-row input:hover, a.button:hover {
+    background: var(--ts-primary-dark) !important;
+}
+
+.button.default, input[type=submit].default {
+    background: var(--ts-primary) !important;
+    box-shadow: 0 2px 4px rgba(79,70,229,0.3) !important;
+}
+
+.deletelink, a.deletelink {
+    background: var(--ts-danger) !important;
+    border-radius: 6px !important;
+    padding: 8px 16px !important;
+    color: #fff !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+}
+
+.deletelink:hover {
+    background: #dc2626 !important;
+}
+
+/* ── Submit row ──────────────────────────────────────────── */
+.submit-row {
+    background: #f8f7ff !important;
+    border-top: 1px solid #e0e7ff !important;
+    padding: 12px 14px !important;
+    border-radius: 0 0 var(--ts-radius) var(--ts-radius) !important;
+    display: flex !important;
+    gap: 8px !important;
+    align-items: center !important;
+}
+
+/* ── Filter sidebar ──────────────────────────────────────── */
+#changelist-filter {
+    background: #fff !important;
+    border: 1px solid #e0e7ff !important;
+    border-radius: var(--ts-radius) !important;
+    box-shadow: var(--ts-shadow) !important;
+    overflow: hidden !important;
+}
+
+#changelist-filter h2 {
+    background: var(--ts-primary) !important;
+    color: #fff !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+    padding: 8px 12px !important;
+    margin: 0 !important;
+}
+
+#changelist-filter h3 {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: var(--ts-primary-dark) !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.4px !important;
+    padding: 8px 12px 4px !important;
+    margin: 0 !important;
+    border-top: 1px solid #e0e7ff !important;
+}
+
+#changelist-filter ul {
+    padding: 4px 0 8px !important;
+    margin: 0 !important;
+}
+
+#changelist-filter li {
+    padding: 3px 12px !important;
+    font-size: 13px !important;
+}
+
+#changelist-filter li.selected a {
+    color: var(--ts-primary) !important;
+    font-weight: 600 !important;
+}
+
+#changelist-filter a {
+    color: #374151 !important;
+}
+
+#changelist-filter a:hover {
+    color: var(--ts-primary) !important;
+}
+
+/* ── Search bar ──────────────────────────────────────────── */
+#changelist-search input[type=text],
+#changelist-search input[type=search] {
+    border: 1px solid #c7d2fe !important;
+    border-radius: 6px 0 0 6px !important;
+    padding: 7px 12px !important;
+    font-size: 13px !important;
+    outline: none !important;
+    transition: border-color 0.2s !important;
+}
+
+#changelist-search input[type=text]:focus,
+#changelist-search input[type=search]:focus {
+    border-color: var(--ts-primary) !important;
+    box-shadow: 0 0 0 3px rgba(79,70,229,0.1) !important;
+}
+
+#changelist-search input[type=submit] {
+    border-radius: 0 6px 6px 0 !important;
+}
+
+/* ── Form fields ─────────────────────────────────────────── */
+.form-row {
+    border-bottom: 1px solid #f3f4f6 !important;
+    padding: 10px 14px !important;
+}
+
+input[type=text], input[type=password], input[type=email],
+input[type=number], input[type=url], textarea, select {
+    border: 1px solid #d1d5db !important;
+    border-radius: 6px !important;
+    padding: 7px 10px !important;
+    font-size: 13px !important;
+    transition: border-color 0.2s, box-shadow 0.2s !important;
+    width: 100% !important;
+    max-width: 600px !important;
+}
+
+input[type=text]:focus, input[type=password]:focus,
+input[type=email]:focus, input[type=number]:focus,
+textarea:focus, select:focus {
+    border-color: var(--ts-primary) !important;
+    box-shadow: 0 0 0 3px rgba(79,70,229,0.1) !important;
+    outline: none !important;
+}
+
+/* ── Fieldsets ───────────────────────────────────────────── */
+fieldset {
+    border: 1px solid #e0e7ff !important;
+    border-radius: var(--ts-radius) !important;
+    margin-bottom: 16px !important;
+    overflow: hidden !important;
+}
+
+fieldset h2 {
+    background: #f1f0ff !important;
+    color: var(--ts-primary-dark) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+    padding: 8px 14px !important;
+    margin: 0 !important;
+    border-bottom: 1px solid #e0e7ff !important;
+}
+
+fieldset.collapse h2 {
+    cursor: pointer !important;
+}
+
+/* ── Inline tables ───────────────────────────────────────── */
+.inline-group h2 {
+    background: #f1f0ff !important;
+    color: var(--ts-primary-dark) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    padding: 8px 14px !important;
+    margin: 0 !important;
+    border-bottom: 1px solid #e0e7ff !important;
+}
+
+.inline-related {
+    border: 1px solid #e0e7ff !important;
+    border-radius: var(--ts-radius) !important;
+    margin-bottom: 16px !important;
+    overflow: hidden !important;
+}
+
+/* ── Messages ────────────────────────────────────────────── */
+.messagelist li {
+    border-radius: 6px !important;
+    padding: 10px 16px !important;
+    margin-bottom: 8px !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+}
+
+.messagelist li.success {
+    background: #dcfce7 !important;
+    color: #15803d !important;
+    border-left: 4px solid var(--ts-success) !important;
+}
+
+.messagelist li.warning {
+    background: #fef3c7 !important;
+    color: #92400e !important;
+    border-left: 4px solid var(--ts-warning) !important;
+}
+
+.messagelist li.error {
+    background: #fee2e2 !important;
+    color: #991b1b !important;
+    border-left: 4px solid var(--ts-danger) !important;
+}
+
+/* ── Dashboard welcome block ─────────────────────────────── */
+#content-main > h1 {
+    font-size: 22px !important;
+    font-weight: 700 !important;
+    color: var(--ts-bg-dark) !important;
+    margin-bottom: 4px !important;
+}
+
+#content-main .ts-welcome {
+    color: #6b7280;
+    font-size: 14px;
+    margin-bottom: 24px;
+}
+
+/* ── Content area ────────────────────────────────────────── */
+#content {
+    padding: 20px 24px !important;
+}
+
+#content h1 {
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    color: var(--ts-bg-dark) !important;
+    margin-bottom: 16px !important;
+}
+
+/* ── Pagination ──────────────────────────────────────────── */
+.paginator {
+    font-size: 13px !important;
+    color: #6b7280 !important;
+}
+
+.paginator a {
+    color: var(--ts-primary) !important;
+    border: 1px solid #c7d2fe !important;
+    border-radius: 4px !important;
+    padding: 3px 8px !important;
+    margin: 0 2px !important;
+    font-weight: 500 !important;
+}
+
+.paginator a:hover {
+    background: #f1f0ff !important;
+}
+
+.paginator .this-page {
+    background: var(--ts-primary) !important;
+    color: #fff !important;
+    border-radius: 4px !important;
+    padding: 3px 8px !important;
+    font-weight: 600 !important;
+}
+
+/* ── Action bar ──────────────────────────────────────────── */
+.actions {
+    background: #f8f7ff !important;
+    border: 1px solid #e0e7ff !important;
+    border-radius: 6px !important;
+    padding: 8px 12px !important;
+    margin-bottom: 8px !important;
+}
+
+/* ── Login page ──────────────────────────────────────────── */
+body.login {
+    background: linear-gradient(135deg, var(--ts-bg-dark) 0%, #312e81 50%, var(--ts-primary) 100%) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 100vh !important;
+}
+
+body.login #header {
+    display: none !important;
+}
+
+body.login #content-main {
+    background: #fff !important;
+    border-radius: 16px !important;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.4) !important;
+    padding: 40px !important;
+    width: 100% !important;
+    max-width: 400px !important;
+}
+
+body.login #container {
+    background: transparent !important;
+    width: 100% !important;
+    max-width: 400px !important;
+    margin: 0 auto !important;
+}
+
+body.login #content {
+    padding: 0 !important;
+}
+
+.ts-login-brand {
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+.ts-login-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, var(--ts-primary), var(--ts-primary-dark));
+    border-radius: 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 8px 20px rgba(79,70,229,0.4);
+}
+
+.ts-login-logo .ts-logo-icon {
+    font-size: 22px;
+    font-weight: 800;
+    color: #fff;
+    background: transparent;
+    border: none;
+    width: auto;
+    height: auto;
+}
+
+.ts-login-title {
+    font-size: 26px !important;
+    font-weight: 800 !important;
+    color: var(--ts-bg-dark) !important;
+    margin: 0 0 4px !important;
+    letter-spacing: -0.5px !important;
+}
+
+.ts-login-subtitle {
+    font-size: 13px;
+    color: #9ca3af;
+    margin: 0;
+    font-weight: 400;
+}
+
+body.login .form-row {
+    border: none !important;
+    padding: 6px 0 !important;
+}
+
+body.login label {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: #374151 !important;
+    display: block !important;
+    margin-bottom: 4px !important;
+}
+
+body.login input[type=text],
+body.login input[type=password] {
+    width: 100% !important;
+    max-width: 100% !important;
+    border: 1px solid #d1d5db !important;
+    border-radius: 8px !important;
+    padding: 10px 12px !important;
+    font-size: 14px !important;
+    box-sizing: border-box !important;
+    transition: border-color 0.2s, box-shadow 0.2s !important;
+}
+
+body.login input[type=text]:focus,
+body.login input[type=password]:focus {
+    border-color: var(--ts-primary) !important;
+    box-shadow: 0 0 0 3px rgba(79,70,229,0.12) !important;
+    outline: none !important;
+}
+
+body.login .submit-row,
+body.login [type=submit] {
+    width: 100% !important;
+    background: linear-gradient(135deg, var(--ts-primary), var(--ts-primary-dark)) !important;
+    color: #fff !important;
+    border: none !important;
+    border-radius: 8px !important;
+    padding: 11px !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    box-shadow: 0 4px 12px rgba(79,70,229,0.3) !important;
+    transition: opacity 0.2s !important;
+    margin-top: 8px !important;
+    display: block !important;
+    box-sizing: border-box !important;
+}
+
+body.login [type=submit]:hover {
+    opacity: 0.92 !important;
+}
+
+body.login .errornote {
+    background: #fee2e2 !important;
+    color: #991b1b !important;
+    border: 1px solid #fca5a5 !important;
+    border-radius: 6px !important;
+    padding: 10px 14px !important;
+    font-size: 13px !important;
+    margin-bottom: 12px !important;
+}
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (max-width: 767px) {
+    #header {
+        padding: 0 12px !important;
+    }
+
+    #content {
+        padding: 12px !important;
+    }
+
+    body.login #content-main {
+        margin: 16px !important;
+        padding: 28px 20px !important;
+    }
+}
