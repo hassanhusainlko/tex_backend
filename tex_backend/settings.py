@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "djoser",
     "rest_framework_simplejwt",
     "corsheaders",
+    "django_extensions",
     "core",
     "coupons",
     "team",
@@ -212,12 +213,15 @@ DJOSER = {
     "ACTIVATION_URL": "activate/{uid}/{token}",
     "SEND_ACTIVATION_EMAIL": True,
     "SEND_CONFIRMATION_EMAIL": True,
+    "SEND_PASSWORD_RESET_EMAIL": True,
+    "SEND_PASSWORD_CHANGED_EMAIL": True,
     "PASSWORD_RESET_CONFIRM_URL": "password/reset/confirm/{uid}/{token}",
+    # "PASSWORD_RESET_SHOW_EMAIL_NOT_FOUND": True,
     "EMAIL": {
         "activation": "core.email.CustomActivationEmail",
         "password_reset": "core.email.CustomPasswordResetEmail",
         "password_changed_confirmation": "core.email.CustomPasswordChangedEmail",
-    },  # optional: email after successful activation
+    },
 }
 
 

@@ -1,6 +1,12 @@
 from django.db import models
 from django.conf import settings
 from django.core.validators import MinValueValidator
+from uuid import uuid4
+
+
+def order_file_path(instance, filename):
+    ext = filename.split(".")[-1]
+    return f"orders/{instance.order.id}/{uuid4().hex[:8]}.{ext}"
 
 
 # This model represents a client's order for a service, such as LaTeX writing or data analysis. It includes fields for tracking the user who placed the order, the service category, priority level, current status, payment status, quoted price, and assigned team member. The is_editable_by_client field indicates whether the client can make changes to the order after it has been placed.
@@ -40,14 +46,6 @@ class Order(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="orders"
     )
 
-    quote = models.ForeignKey(
-        "quotes.Quote",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="orders",
-    )
-
     service_category = models.CharField(max_length=20, choices=SERVICE_CHOICES)
 
     priority = models.CharField(
@@ -62,7 +60,13 @@ class Order(models.Model):
         max_length=20, choices=PAYMENT_STATUS_CHOICES, default="unpaid"
     )
 
-    final_amount = models.DecimalField(
+    subtotal = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True
+    )
+    discount_amount = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0
+    )
+    total = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True
     )
     token_amount = models.DecimalField(
@@ -135,7 +139,7 @@ class OrderFile(models.Model):
         "orders.Order", on_delete=models.CASCADE, related_name="files"
     )
 
-    file = models.FileField(upload_to="orders/files/")
+    file = models.FileField(upload_to=order_file_path)
 
     file_type = models.CharField(max_length=50, choices=FILE_TYPE_CHOICES)
 
@@ -271,11 +275,24 @@ class DataAnalysisOrder(models.Model):
         ("other", "Other"),
     )
 
+    ANALYSIS_FOR_CHOICES = (
+        ("research_article", "Research Article"),
+        ("pg_dissertation", "PG Dissertation"),
+        ("phd_thesis", "PhD Thesis"),
+    )
+
     order = models.OneToOneField(
         "orders.Order",
         on_delete=models.CASCADE,
         related_name="data_analysis_details",
     )
+    analysis_for = models.CharField(
+        max_length=20, choices=ANALYSIS_FOR_CHOICES, null=True, blank=True
+    )
+    title = models.TextField(blank=True, null=True)
+    introduction = models.BooleanField(default=False)
+    review_of_literature = models.BooleanField(default=False)
+    managing_references = models.BooleanField(default=False)
     data_type = models.CharField(
         max_length=20, choices=DATA_TYPE_CHOICES, null=True, blank=True
     )

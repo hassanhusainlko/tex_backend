@@ -1,7 +1,6 @@
 from decimal import Decimal
 
 from django.contrib import admin
-from django.utils.html import format_html
 from .models import Order, OrderFile, OrderRevision, OrderStatusHistory, LatexOrder, DataAnalysisOrder
 
 
@@ -57,9 +56,11 @@ class OrderAdmin(admin.ModelAdmin):
         "user_email",
         "service_category",
         "priority",
-        "colored_status",
+        "status",
         "payment_status",
-        "final_amount",
+        "subtotal",
+        "discount_amount",
+        "total",
         "assigned_to",
         "created_at",
     )
@@ -76,7 +77,7 @@ class OrderAdmin(admin.ModelAdmin):
 
     readonly_fields = (
         "user",
-        "quote",
+        "discount_amount",
         "token_amount",
         "remaining_amount",
         "payment_status",
@@ -87,12 +88,12 @@ class OrderAdmin(admin.ModelAdmin):
     fieldsets = (
         ("Order Info", {
             "fields": (
-                "user", "quote", "service_category", "priority",
+                "user", "service_category", "priority",
                 "status", "is_editable_by_client", "applied_coupon",
             )
         }),
         ("Pricing", {
-            "fields": ("final_amount", "token_amount", "remaining_amount", "payment_status")
+            "fields": ("subtotal", "discount_amount", "total", "token_amount", "remaining_amount", "payment_status")
         }),
         ("Assignment", {
             "fields": ("assigned_to",)
@@ -118,7 +119,7 @@ class OrderAdmin(admin.ModelAdmin):
     # ── Permissions ───────────────────────────────────────────────────────────
 
     def has_add_permission(self, request):
-        return False  # orders are created via quote acceptance only
+        return False  # orders are created via API only
 
     def has_delete_permission(self, request, obj=None):
         return request.user.is_superuser
@@ -137,16 +138,19 @@ class OrderAdmin(admin.ModelAdmin):
         if is_team_member(request.user):
             # team members can only change status and editable flag
             base += [
-                "final_amount", "service_category", "priority", "assigned_to",
+                "subtotal", "service_category", "priority", "assigned_to",
                 "applied_coupon", "is_editable_by_client",
             ]
         return base
 
     def save_model(self, request, obj, form, change):
-        if "final_amount" in form.changed_data and obj.final_amount:
-            final = Decimal(str(obj.final_amount)).quantize(Decimal("0.01"))
-            obj.token_amount = (final * Decimal("0.30")).quantize(Decimal("0.01"))
-            obj.remaining_amount = (final - obj.token_amount).quantize(Decimal("0.01"))
+        if "subtotal" in form.changed_data and obj.subtotal:
+            subtotal = Decimal(str(obj.subtotal)).quantize(Decimal("0.01"))
+            discount = obj.discount_amount or Decimal("0.00")
+            total = (subtotal - discount).quantize(Decimal("0.01"))
+            obj.total = total
+            obj.token_amount = (total * Decimal("0.30")).quantize(Decimal("0.01"))
+            obj.remaining_amount = (total - obj.token_amount).quantize(Decimal("0.01"))
             if obj.status == "pending_quote":
                 obj.status = "awaiting_token_payment"
         super().save_model(request, obj, form, change)
@@ -156,28 +160,6 @@ class OrderAdmin(admin.ModelAdmin):
     @admin.display(description="User")
     def user_email(self, obj):
         return obj.user.email
-
-    STATUS_COLORS = {
-        "awaiting_token_payment": "#f59e0b",
-        "confirmed": "#3b82f6",
-        "assigned": "#8b5cf6",
-        "in_progress": "#6366f1",
-        "preview_submitted": "#0ea5e9",
-        "revision_requested": "#ef4444",
-        "preview_approved": "#10b981",
-        "awaiting_final_payment": "#f97316",
-        "delivered": "#22c55e",
-        "cancelled": "#6b7280",
-    }
-
-    @admin.display(description="Status")
-    def colored_status(self, obj):
-        color = self.STATUS_COLORS.get(obj.status, "#6b7280")
-        label = obj.get_status_display()
-        return format_html(
-            '<span style="color:white;background:{};padding:2px 8px;border-radius:4px;font-size:11px">{}</span>',
-            color, label,
-        )
 
 
 @admin.register(LatexOrder)

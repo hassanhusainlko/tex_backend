@@ -1,20 +1,3 @@
 {% extends "admin/base.html" %}
-{% load static %}
 
-{% block title %}{{ title }} | TexScript Admin{% endblock %}
-
-{% block extrastyle %}
-{{ block.super }}
-<link rel="stylesheet" href="{% static 'admin/css/texscript.css' %}">
-{% endblock %}
-
-{% block branding %}
-<div id="site-name">
-    <a href="{% url 'admin:index' %}">
-        <span class="ts-logo-icon">Tx</span>
-        <span class="ts-logo-text">TexScript <span class="ts-logo-sub">Admin</span></span>
-    </a>
-</div>
-{% endblock %}
-
-{% block nav-global %}{% endblock %}
+{% block title %}{{ title }} | Admin{% endblock %}

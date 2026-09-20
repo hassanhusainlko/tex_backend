@@ -20,9 +20,9 @@ def create_payment(request, order_id):
     except Order.DoesNotExist:
         return Response({"error": "Order not found"}, status=404)
 
-    if order.final_amount is None:
+    if order.subtotal is None:
         return Response(
-            {"error": "Admin has not set the final amount for this order yet."},
+            {"error": "Admin has not set the subtotal for this order yet."},
             status=400,
         )
 
@@ -133,12 +133,12 @@ def cashfree_webhook(request):
         if order.applied_coupon:
             coupon = order.applied_coupon
             if coupon.coupon_type == "percentage":
-                discount = (coupon.discount / 100) * order.final_amount
+                discount = (coupon.discount / 100) * order.subtotal
                 if coupon.max_discount:
                     discount = min(discount, coupon.max_discount)
             else:
                 discount = coupon.discount
-            discount = min(discount, order.final_amount)
+            discount = min(discount, order.subtotal)
             record_coupon_usage(coupon, order.user, str(order.id), discount)
 
     elif payment.payment_type == "final":

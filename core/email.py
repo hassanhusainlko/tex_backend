@@ -1,33 +1,44 @@
 from djoser import email
 
 
-# Custom Activation Email
 class CustomActivationEmail(email.ActivationEmail):
-    template_name = "emails/activation_email.html"  # path to your template
-    print("CustomActivationEmail initialized")
+    template_name = "emails/activation_email.html"
+
     def get_context_data(self):
-        print("Generating context data for activation email")
         context = super().get_context_data()
-        context["custom_message"] = "Welcome! Please activate your account."
-        print("Context data generated:", context)
+        print("=== Activation Email Context ===")
+        print("uid:", context.get("uid"))
+        print("token:", context.get("token"))
+        print("url:", context.get("url"))
+        print("domain:", context.get("domain"))
+        print("protocol:", context.get("protocol"))
+        print("site_name:", context.get("site_name"))
+        print("user:", context.get("user"))
         return context
 
 
-# Custom Password Reset Email
 class CustomPasswordResetEmail(email.PasswordResetEmail):
     template_name = "emails/password_reset.html"
 
     def get_context_data(self):
         context = super().get_context_data()
-        context["support_email"] = "hassan.sociospace@gmail.com"
+        print("=== Password Reset Email Context ===")
+        print("uid:", context.get("uid"))
+        print("token:", context.get("token"))
+        print("url:", context.get("url"))
+        print("domain:", context.get("domain"))
+        print("protocol:", context.get("protocol"))
+        print("site_name:", context.get("site_name"))
+        print("user:", context.get("user"))
         return context
 
 
-# Custom Password Changed Confirmation Email
 class CustomPasswordChangedEmail(email.PasswordChangedConfirmationEmail):
     template_name = "emails/password_changed.html"
 
     def get_context_data(self):
         context = super().get_context_data()
-        context["footer_note"] = "If this wasn't you, contact support immediately."
+        print("=== Password Changed Email Context ===")
+        print("site_name:", context.get("site_name"))
+        print("user:", context.get("user"))
         return context
