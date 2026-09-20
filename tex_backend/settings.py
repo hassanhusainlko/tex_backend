@@ -226,7 +226,7 @@ DJOSER = {
 
 
 CORS_ALLOWED_ORIGINS = [
-    "https://yourfrontenddomain.com",
+    "https://www.statexpro.com",
     "http://localhost:5173",  # for local development
 ]
 
