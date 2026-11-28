@@ -1,6 +1,13 @@
 from django.db import models
 import uuid
 
+from core.validators import UPLOAD_VALIDATORS, safe_extension
+
+
+def quote_file_path(instance, filename):
+    # Random name instead of the client's original filename (predictable/unsafe).
+    return f"quotes/files/{uuid.uuid4().hex}.{safe_extension(filename)}"
+
 
 class Quote(models.Model):
 
@@ -48,7 +55,7 @@ class QuoteFile(models.Model):
 
     quote = models.ForeignKey(Quote, on_delete=models.CASCADE, related_name="files")
 
-    file = models.FileField(upload_to="quotes/files/")
+    file = models.FileField(upload_to=quote_file_path, validators=UPLOAD_VALIDATORS)
 
     uploaded_at = models.DateTimeField(auto_now_add=True)
 

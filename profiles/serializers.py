@@ -1,6 +1,5 @@
 from rest_framework import serializers
 from .models import Profile
-from core.services import generate_referral_code
 
 
 class ProfileDisplaySerializer(serializers.ModelSerializer):
@@ -69,18 +68,3 @@ class CreateProfileSerializer(serializers.ModelSerializer):
             "job_title",
             "referral_code_input",
         ]
-
-    def create(self, validated_data):
-        referral_code_input = validated_data.pop("referral_code_input", None)
-        user = self.context["request"].user
-
-        referred_by = None
-        if referral_code_input:
-            referred_by = Profile.objects.filter(referral_code=referral_code_input).first()
-
-        return Profile.objects.create(
-            user=user,
-            referral_code=generate_referral_code(),
-            referred_by=referred_by,
-            **validated_data,
-        )

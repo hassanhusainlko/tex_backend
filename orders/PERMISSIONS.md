@@ -6,6 +6,12 @@
 |---|---|---|
 | `IsAuthenticated` | DRF built-in | User must be logged in |
 | `IsOwnerOrAdmin` | `orders/permissions.py` | Object-level: owner or admin only |
+| `IsPlatformAdmin` | `orders/permissions.py` | Admin-only endpoints |
+
+> **"Admin" means a superuser or a member of the Django group named `admin`.**
+> Plain `is_staff` (e.g. team members who log into the Django admin panel) does
+> **not** grant admin power in the API. Team members work through the admin
+> panel, which limits them to their assigned orders.
 
 **Applied to `OrderViewSet`:** `[IsAuthenticated, IsOwnerOrAdmin]`
 
@@ -34,11 +40,11 @@ This means:
 
 | Endpoint | Method | Client | Admin | Extra Check |
 |---|---|---|---|---|
-| `POST /orders/orders/create-with-details/` | Create | ✅ | ✅ | — |
+| `POST /orders/orders/create-with-details/` | Create | ✅ | ✅ | — (plain `POST /orders/orders/` returns 405) |
 | `GET /orders/orders/` | List | ✅ (own) | ✅ (all) | Queryset filter |
 | `GET /orders/orders/<pk>/` | Retrieve | ✅ (own) | ✅ | `IsOwnerOrAdmin` |
 | `PUT/PATCH /orders/orders/<pk>/` | Update | ✅ (own) | ✅ | `is_editable_by_client` |
-| `DELETE /orders/orders/<pk>/` | Delete | ❌ | ✅ (staff) | Admin-only |
+| `DELETE /orders/orders/<pk>/` | Delete | ❌ | ✅ | Admin-only |
 
 ### Order Actions
 
@@ -46,12 +52,12 @@ This means:
 |---|---|---|---|---|
 | `PATCH /orders/orders/<pk>/set-price/` | set_price | ❌ | ✅ | Admin-only + `pending_quote` status |
 | `POST /orders/orders/<pk>/apply-coupon/` | apply_coupon | ✅ (own) | ✅ | Status: `pending_quote` or `awaiting_token_payment` |
-| `POST /orders/orders/<pk>/remove-coupon/` | remove_coupon | ✅ (own) | ✅ | Must have coupon applied |
+| `POST /orders/orders/<pk>/remove-coupon/` | remove_coupon | ✅ (own) | ✅ | Coupon applied + status `pending_quote`/`awaiting_token_payment` |
 | `POST /orders/orders/<pk>/upload-file/` | upload_file | ✅ (own) | ✅ | `is_editable_by_client` + file type check |
-| `POST /orders/orders/<pk>/request-revision/` | request_revision | ✅ (own) | ✅ | — |
-| `POST /orders/orders/<pk>/approve-preview/` | approve_preview | ✅ (own) | ✅ | — |
+| `POST /orders/orders/<pk>/request-revision/` | request_revision | ✅ (own) | ✅ | Status: `preview_submitted` |
+| `POST /orders/orders/<pk>/approve-preview/` | approve_preview | ✅ (own) | ✅ | Status: `preview_submitted` |
 | `GET /orders/orders/<pk>/status-history/` | status_history | ✅ (own) | ✅ | — |
-| `GET /orders/orders/<pk>/download-file/<file_id>/` | download_file | ✅ (own) | ✅ | File must belong to order |
+| `GET /orders/orders/<pk>/download-file/<file_id>/` | download_file | ✅ (own) | ✅ | File must belong to order; `final` files only once `payment_status=paid` |
 
 ---
 
@@ -77,7 +83,7 @@ This means:
 |---|---|---|---|
 | `POST /coupons/validate/` | Validate | ✅ | ✅ |
 | `GET /coupons/my-coupons/` | List | ✅ | — |
-| `GET /coupons/<code>/` | Detail | ✅ | ✅ |
+| `GET /coupons/<code>/` | Detail | ✅ (public or own coupons) | ✅ (public or own) |
 | `POST /coupons/create/` | Create | ❌ | ✅ |
 
 ---
@@ -86,7 +92,7 @@ This means:
 
 | Endpoint | Method | Client | Admin |
 |---|---|---|---|
-| `POST /payments/create/<order_id>/` | Create | ✅ (own) | ✅ |
+| `POST /payments/create/<order_id>/` | Create | ✅ (own only) | ❌ (owner only) |
 | `POST /payments/webhook/` | Webhook | — | — (signature verified) |
 
 ---

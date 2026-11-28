@@ -1,58 +1,63 @@
-from profiles.models import Profile
-from django.db import transaction
-import random
+import secrets
 import string
+
 from django.db import transaction
-from profiles.models import Profile
+
 from coupons.services import create_referral_coupon
+from profiles.models import Profile
+
+REFERRAL_ALPHABET = string.ascii_uppercase + string.digits
 
 
 def generate_referral_code():
     while True:
-        code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
+        code = "".join(secrets.choice(REFERRAL_ALPHABET) for _ in range(8))
         if not Profile.objects.filter(referral_code=code).exists():
             return code
 
 
-@transaction.atomic
-def create_profile_for_user(user, extra_data):
-    referral_code_input = extra_data.get("referral_code_input")
-
-    referred_by_profile = None
-    if referral_code_input:
-        referred_by_profile = Profile.objects.filter(
-            referral_code=referral_code_input
-        ).first()
-
-    profile = Profile.objects.create(
+def create_profile_for_user(user):
+    profile, _ = Profile.objects.get_or_create(
         user=user,
-        referral_code=generate_referral_code(),
-        referred_by=referred_by_profile,
-        wallet_balance=0
+        defaults={"referral_code": generate_referral_code(), "wallet_balance": 0},
     )
-
     return profile
 
 
-
+def apply_referral_code(profile, referral_code_input):
+    """Link profile to its referrer. No-op if already referred, unknown code or self-referral."""
+    if not referral_code_input or profile.referred_by_id:
+        return False
+    referrer = (
+        Profile.objects.filter(referral_code=referral_code_input.strip().upper())
+        .exclude(pk=profile.pk)
+        .first()
+    )
+    if referrer is None:
+        return False
+    profile.referred_by = referrer
+    profile.save(update_fields=["referred_by"])
+    return True
 
 
 @transaction.atomic
 def process_referral_reward(user):
-
-    profile = user.profile
-
-    if not profile.referred_by:
-        return
-
-    if profile.is_referral_rewarded:
+    """Grant both users a referral coupon once. Called after the first paid order."""
+    profile = (
+        Profile.objects.select_for_update()
+        .select_related("referred_by__user")
+        .filter(user=user)
+        .first()
+    )
+    if profile is None or not profile.referred_by or profile.is_referral_rewarded:
         return
 
     referrer_user = profile.referred_by.user
-    referred_user = user
+    if referrer_user.pk == user.pk:
+        return
 
     create_referral_coupon(referrer_user)
-    create_referral_coupon(referred_user)
+    create_referral_coupon(user)
 
     profile.is_referral_rewarded = True
-    profile.save()
+    profile.save(update_fields=["is_referral_rewarded"])

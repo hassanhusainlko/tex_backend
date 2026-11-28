@@ -44,8 +44,7 @@ INSTALLED_APPS = [
     "djoser",
     "rest_framework_simplejwt",
     "corsheaders",
-    "django_extensions",
-    "core",
+    "core.apps.CoreConfig",
     "coupons",
     "team",
     "profiles",
@@ -54,6 +53,10 @@ INSTALLED_APPS = [
     "quotes",
     "rest_framework_simplejwt.token_blacklist",
 ]
+
+if DEBUG:
+    # Dev-only tooling (shell_plus, runserver_plus...). Never enabled in production.
+    INSTALLED_APPS.append("django_extensions")
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
@@ -88,16 +91,6 @@ WSGI_APPLICATION = "tex_backend.wsgi.application"
 
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
-
-# DATABASES = {
-#     "default": {
-#         "ENGINE": "django.db.backends.mysql",
-#         "NAME": "text_db",
-#         "USER": "root",
-#         "HOST": "localhost",
-#         "PASSWORD": "123456",  # Replace with your actual password
-#     }
-# }
 
 DATABASES = {
     "default": {
@@ -166,7 +159,10 @@ EMAIL_USE_SSL = True
 EMAIL_USE_TLS = False
 EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
-DEFAULT_FROM_EMAIL = "TexScript"
+DEFAULT_FROM_EMAIL = config(
+    "DEFAULT_FROM_EMAIL",
+    default=f"TexScript <{EMAIL_HOST_USER}>" if EMAIL_HOST_USER else "TexScript <noreply@statexpro.com>",
+)
 
 
 REST_FRAMEWORK = {
@@ -174,6 +170,22 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
+    # Secure by default: a view must explicitly opt in to public access.
+    "DEFAULT_PERMISSION_CLASSES": (
+        "rest_framework.permissions.IsAuthenticated",
+    ),
+    "DEFAULT_THROTTLE_CLASSES": (
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+        "rest_framework.throttling.ScopedRateThrottle",
+    ),
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": config("THROTTLE_ANON", default="60/min"),
+        "user": config("THROTTLE_USER", default="300/min"),
+        "login": config("THROTTLE_LOGIN", default="10/min"),
+        "coupon": config("THROTTLE_COUPON", default="20/min"),
+        "quotes": config("THROTTLE_QUOTES", default="10/min"),
+    },
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
@@ -191,7 +203,7 @@ SPECTACULAR_SETTINGS = {
 
 SIMPLE_JWT = {
     "AUTH_HEADER_TYPES": ("Bearer",),
-    "ACCESS_TOKEN_LIFETIME": timedelta(days=1),
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=config("ACCESS_TOKEN_MINUTES", default=15, cast=int)),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
@@ -203,6 +215,8 @@ AUTH_USER_MODEL = "core.User"
 DJOSER = {
     "SERIALIZERS": {
         "user_create": "core.serializers.CustomUserCreateSerializer",
+        # djoser uses this one because USER_CREATE_PASSWORD_RETYPE=True.
+        "user_create_password_retype": "core.serializers.CustomUserCreateSerializer",
         "current_user": "core.serializers.UserSerializer",
     },
     "LOGIN_FIELD": "email",
@@ -225,16 +239,51 @@ DJOSER = {
 }
 
 
-CORS_ALLOWED_ORIGINS = [
-    "https://www.statexpro.com",
-    "http://localhost:5173",  # for local development
-]
+_DEFAULT_ORIGINS = "https://www.statexpro.com" + (",http://localhost:5173" if DEBUG else "")
+
+CORS_ALLOWED_ORIGINS = config("CORS_ALLOWED_ORIGINS", default=_DEFAULT_ORIGINS, cast=Csv())
 
 CORS_ALLOW_CREDENTIALS = True
+
+CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default=_DEFAULT_ORIGINS, cast=Csv())
+
+
+# ==============================
+# PRODUCTION SECURITY
+# ==============================
+
+if not DEBUG:
+    # Only enable when running behind a proxy (nginx etc.) that sets this header.
+    if config("USE_X_FORWARDED_PROTO", default=True, cast=bool):
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=True, cast=bool)
+    SECURE_HSTS_SECONDS = config("SECURE_HSTS_SECONDS", default=60 * 60 * 24 * 30, cast=int)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    X_FRAME_OPTIONS = "DENY"
+
+# Max size of a single uploaded file (enforced by core.validators).
+MAX_UPLOAD_SIZE_MB = config("MAX_UPLOAD_SIZE_MB", default=25, cast=int)
 
 
 CASHFREE_APP_ID = config("CASHFREE_APP_ID", default="")
 CASHFREE_SECRET_KEY = config("CASHFREE_SECRET_KEY", default="")
 CASHFREE_BASE_URL = config(
     "CASHFREE_BASE_URL", default="https://sandbox.cashfree.com/pg/orders"
+)
+CASHFREE_API_VERSION = config("CASHFREE_API_VERSION", default="2023-08-01")
+# Frontend page Cashfree redirects the user to after checkout. Cashfree fills in
+# "{order_id}"; that page then calls POST /payments/verify/<order_id>/.
+# Override in .env for local dev, e.g. http://localhost:5173/payment/status?order_id={order_id}
+CASHFREE_RETURN_URL = config(
+    "CASHFREE_RETURN_URL",
+    default="https://www.statexpro.com/payment/status?order_id={order_id}",
+)
+# Backend webhook Cashfree calls server-to-server (payments.views.cashfree_webhook).
+# Must be public HTTPS.
+CASHFREE_NOTIFY_URL = config(
+    "CASHFREE_NOTIFY_URL",
+    default="https://hassan91.pythonanywhere.com/payments/webhook/",
 )

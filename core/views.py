@@ -5,10 +5,14 @@ from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
 COOKIE_NAME = "refresh_token"
-COOKIE_PATH = "/auth/jwt/refresh/"   # set to the path you will serve refresh on
+# Must cover BOTH /auth/jwt/refresh/ and /auth/jwt/blacklist/ so the browser
+# sends the cookie to logout too (otherwise logout never revokes the token).
+COOKIE_PATH = "/auth/jwt/"
+LEGACY_COOKIE_PATH = "/auth/jwt/refresh/"
 COOKIE_SECURE = not settings.DEBUG
 COOKIE_SAMESITE = "Lax"  # adjust as needed (Lax/Strict/None)
 
@@ -16,6 +20,8 @@ class CookieTokenObtainPairView(TokenObtainPairView):
     """
     Login: set refresh token as HttpOnly cookie and return access token in JSON.
     """
+    throttle_scope = "login"
+
     def finalize_response(self, request, response, *args, **kwargs):
         # call parent to construct response data
         response = super().finalize_response(request, response, *args, **kwargs)
@@ -77,17 +83,22 @@ class CookieTokenRefreshView(TokenRefreshView):
 class CookieTokenBlacklistLogoutView(APIView):
     """
     Logout: blacklist existing refresh token (if any) and delete cookie.
-    Requires authentication (or you can accept cookie and blacklist it anonymously).
+    Works from the cookie alone, so it succeeds even if the access token expired.
     """
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
     def post(self, request, *args, **kwargs):
         refresh_token = request.COOKIES.get(COOKIE_NAME)
         if refresh_token:
             try:
                 token = RefreshToken(refresh_token)
                 token.blacklist()  # requires token_blacklist app installed
-            except Exception:
-                pass
+            except TokenError:
+                pass  # already expired / blacklisted / malformed
 
         response = Response({"detail": "Logged out"}, status=status.HTTP_200_OK)
-        response.delete_cookie(COOKIE_NAME, path=COOKIE_PATH)
+        response.delete_cookie(COOKIE_NAME, path=COOKIE_PATH, samesite=COOKIE_SAMESITE)
+        # Clear cookies issued before the path change as well.
+        response.delete_cookie(COOKIE_NAME, path=LEGACY_COOKIE_PATH, samesite=COOKIE_SAMESITE)
         return response

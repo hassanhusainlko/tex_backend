@@ -51,6 +51,21 @@ class CreateQuoteSerializer(serializers.Serializer):
 
     service_details = serializers.DictField()
 
+    DETAIL_SERIALIZERS = {
+        "latex": LatexQuoteSerializer,
+        "data_analysis": DataAnalysisQuoteSerializer,
+    }
+
+    def validate(self, attrs):
+        # Validate service_details against a whitelist of fields for the chosen
+        # service, so arbitrary keys (id, quote, ...) never reach objects.create().
+        detail_serializer = self.DETAIL_SERIALIZERS[attrs["service_category"]](
+            data=attrs["service_details"]
+        )
+        if not detail_serializer.is_valid():
+            raise serializers.ValidationError({"service_details": detail_serializer.errors})
+        attrs["service_details"] = detail_serializer.validated_data
+        return attrs
 
     def create(self, validated_data):
 
@@ -61,15 +76,9 @@ class CreateQuoteSerializer(serializers.Serializer):
             quote = Quote.objects.create(**validated_data)
 
             if quote.service_category == "data_analysis":
-                DataAnalysisQuote.objects.create(
-                    quote=quote,
-                    **details
-                )
+                DataAnalysisQuote.objects.create(quote=quote, **details)
 
             elif quote.service_category == "latex":
-                LatexQuote.objects.create(
-                    quote=quote,
-                    **details
-                )
+                LatexQuote.objects.create(quote=quote, **details)
 
         return quote

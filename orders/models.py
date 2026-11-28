@@ -3,10 +3,12 @@ from django.conf import settings
 from django.core.validators import MinValueValidator
 from uuid import uuid4
 
+from core.validators import UPLOAD_VALIDATORS, safe_extension
+
 
 def order_file_path(instance, filename):
-    ext = filename.split(".")[-1]
-    return f"orders/{instance.order.id}/{uuid4().hex[:8]}.{ext}"
+    # Full random name: not guessable, and the client never controls the path.
+    return f"orders/{instance.order.id}/{uuid4().hex}.{safe_extension(filename)}"
 
 
 # This model represents a client's order for a service, such as LaTeX writing or data analysis. It includes fields for tracking the user who placed the order, the service category, priority level, current status, payment status, quoted price, and assigned team member. The is_editable_by_client field indicates whether the client can make changes to the order after it has been placed.
@@ -139,7 +141,7 @@ class OrderFile(models.Model):
         "orders.Order", on_delete=models.CASCADE, related_name="files"
     )
 
-    file = models.FileField(upload_to=order_file_path)
+    file = models.FileField(upload_to=order_file_path, validators=UPLOAD_VALIDATORS)
 
     file_type = models.CharField(max_length=50, choices=FILE_TYPE_CHOICES)
 

@@ -1,4 +1,4 @@
-import random
+import secrets
 import string
 from django.utils import timezone
 from datetime import timedelta
@@ -8,7 +8,11 @@ from .models import Coupon, CouponUsage
 
 
 def generate_coupon_code():
-    return "REF-" + ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
+    alphabet = string.ascii_uppercase + string.digits
+    while True:
+        code = "REF-" + "".join(secrets.choice(alphabet) for _ in range(8))
+        if not Coupon.objects.filter(code=code).exists():
+            return code
 
 
 def create_referral_coupon(user):
@@ -34,51 +38,72 @@ def create_referral_coupon(user):
 
 
 
-def validate_coupon(code, user, order_amount):
+INVALID_COUPON_MESSAGE = "Invalid coupon code"
+
+
+def _reserved_orders(coupon, exclude_order_id=None):
+    """
+    Orders that have this coupon applied but have not paid yet. They count
+    toward usage limits so one single-use coupon can't be applied to many
+    unpaid orders at once (usage is only recorded at payment time).
+    """
+    from orders.models import Order  # local import: avoid circular import
+
+    qs = Order.objects.filter(applied_coupon=coupon, payment_status="unpaid").exclude(
+        status="cancelled"
+    )
+    if exclude_order_id is not None:
+        qs = qs.exclude(pk=exclude_order_id)
+    return qs
+
+
+def validate_coupon(code, user, order_amount, exclude_order_id=None):
+    """
+    Validate a coupon for `user`. Call inside the caller's transaction.atomic()
+    when the result is going to be saved, so the row lock is held until commit.
+    """
 
     with transaction.atomic():
 
-        try:
-            coupon = (
-                Coupon.objects
-                .select_for_update()
-                .get(code=code)
-            )
-        except Coupon.DoesNotExist:
-            raise ValidationError("Invalid coupon code")
+        coupon = (
+            Coupon.objects
+            .select_for_update()
+            .filter(code=code)
+            .first()
+        )
+
+        # Same message for "doesn't exist", "inactive" and "belongs to someone
+        # else", so the endpoint can't be used to discover valid codes.
+        if (
+            coupon is None
+            or not coupon.is_active
+            or (coupon.assigned_to_id and coupon.assigned_to_id != user.id)
+        ):
+            raise ValidationError(INVALID_COUPON_MESSAGE)
 
         now = timezone.now()
 
-        if not coupon.is_active:
-            raise ValidationError("Coupon inactive")
-
         if not (coupon.valid_from <= now <= coupon.valid_to):
             raise ValidationError("Coupon expired")
-
-        if coupon.assigned_to and coupon.assigned_to != user:
-            raise ValidationError("Coupon not assigned to this user")
 
         if order_amount < coupon.minimum_order_amount:
             raise ValidationError(
                 f"Minimum order amount is {coupon.minimum_order_amount}"
             )
 
+        reserved = _reserved_orders(coupon, exclude_order_id)
+
         # Global usage check
         if coupon.usage_limit:
-
-            total_usage = CouponUsage.objects.filter(
-                coupon=coupon
-            ).count()
-
+            total_usage = CouponUsage.objects.filter(coupon=coupon).count() + reserved.count()
             if total_usage >= coupon.usage_limit:
                 raise ValidationError("Coupon usage limit reached")
 
         # Per user usage
-        user_usage = CouponUsage.objects.filter(
-            coupon=coupon,
-            user=user
-        ).count()
-
+        user_usage = (
+            CouponUsage.objects.filter(coupon=coupon, user=user).count()
+            + reserved.filter(user=user).count()
+        )
         if user_usage >= coupon.per_user_limit:
             raise ValidationError("You already used this coupon")
 
@@ -93,7 +118,7 @@ def validate_coupon(code, user, order_amount):
         else:
             discount = coupon.discount
 
-        discount = min(discount, order_amount)
+        discount = max(min(discount, order_amount), 0)
 
         return {
             "coupon": coupon,

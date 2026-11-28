@@ -1,10 +1,8 @@
-from django.shortcuts import render
-
-# Create your views here.
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, permissions
 from django.contrib.auth import get_user_model
+from orders.permissions import IsPlatformAdmin
 from .models import TeamMember
 from .serializers import TeamMemberSerializer, TeamMemberListSerializer
 
@@ -17,18 +15,18 @@ class TeamMemberListCreateView(APIView):
     POST: Create a new team member
     """
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsPlatformAdmin]
 
     def get(self, request):
         role = request.query_params.get("role")
-        is_active = request.query_params.get("is_active")
+        member_status = request.query_params.get("status")
 
         team_members = TeamMember.objects.select_related("user").all()
 
         if role:
             team_members = team_members.filter(role=role)
-        if is_active is not None:
-            team_members = team_members.filter(is_active=is_active.lower() == "true")
+        if member_status:
+            team_members = team_members.filter(status=member_status)
 
         serializer = TeamMemberListSerializer(team_members, many=True)
         return Response(
@@ -62,7 +60,7 @@ class TeamMemberDetailView(APIView):
     DELETE: Delete a team member
     """
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsPlatformAdmin]
 
     def get_object(self, pk):
         try:

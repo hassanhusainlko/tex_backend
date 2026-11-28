@@ -1,4 +1,8 @@
+from django.urls import reverse
 from rest_framework import serializers
+
+from core.validators import UPLOAD_VALIDATORS
+from .permissions import is_file_locked
 from .models import (
     Order,
     OrderFile,
@@ -9,7 +13,42 @@ from .models import (
 )
 
 
+PROTECTED_ORDER_FIELDS = [
+    "user",
+    "status",
+    "payment_status",
+    "subtotal",
+    "discount_amount",
+    "total",
+    "token_amount",
+    "remaining_amount",
+    # Must never be client-writable: assignment, coupon (use apply-coupon),
+    # and the edit lock (only admins toggle it via the admin panel).
+    "assigned_to",
+    "applied_coupon",
+    "is_editable_by_client",
+    "created_at",
+    "updated_at",
+]
+
+# Fields that affect pricing; locked once the order has left pending_quote.
+PRICE_AFFECTING_FIELDS = ("service_category", "priority")
+
+
 class OrderSerializer(serializers.ModelSerializer):
+
+    def validate(self, attrs):
+        instance = self.instance
+        if instance is not None and instance.status != "pending_quote":
+            changed = [
+                f for f in PRICE_AFFECTING_FIELDS
+                if f in attrs and attrs[f] != getattr(instance, f)
+            ]
+            if changed:
+                raise serializers.ValidationError(
+                    {f: "Cannot be changed after the order has been quoted." for f in changed}
+                )
+        return attrs
 
     class Meta:
         model = Order
@@ -31,21 +70,18 @@ class OrderSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = [
-            "user",
-            "status",
-            "payment_status",
-            "subtotal",
-            "discount_amount",
-            "total",
-            "token_amount",
-            "remaining_amount",
-            "created_at",
-            "updated_at",
-        ]
+        read_only_fields = PROTECTED_ORDER_FIELDS
 
 
 class OrderFileSerializer(serializers.ModelSerializer):
+
+    # Never expose the raw /media/ URL: that would bypass the download checks
+    # (ownership and the final-file payment lock). Clients get a link to the
+    # protected download endpoint instead.
+    # Redeclaring the field drops the model's validators, so re-attach them.
+    file = serializers.FileField(write_only=True, validators=UPLOAD_VALIDATORS)
+    download_url = serializers.SerializerMethodField()
+    is_locked = serializers.SerializerMethodField()
 
     class Meta:
         model = OrderFile
@@ -57,8 +93,24 @@ class OrderFileSerializer(serializers.ModelSerializer):
             "version",
             "uploaded_by",
             "uploaded_at",
+            "download_url",
+            "is_locked",
         ]
         read_only_fields = ["id", "order", "version", "uploaded_by", "uploaded_at"]
+
+    def _user(self):
+        request = self.context.get("request")
+        return getattr(request, "user", None)
+
+    def get_is_locked(self, obj):
+        return is_file_locked(obj, self._user())
+
+    def get_download_url(self, obj):
+        if self.get_is_locked(obj):
+            return None
+        path = reverse("orders-download-file", kwargs={"pk": obj.order_id, "file_id": obj.id})
+        request = self.context.get("request")
+        return request.build_absolute_uri(path) if request else path
 
 
 class OrderDetailSerializer(serializers.ModelSerializer):
@@ -86,18 +138,7 @@ class OrderDetailSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = [
-            "user",
-            "status",
-            "payment_status",
-            "subtotal",
-            "discount_amount",
-            "total",
-            "token_amount",
-            "remaining_amount",
-            "created_at",
-            "updated_at",
-        ]
+        read_only_fields = PROTECTED_ORDER_FIELDS
 
 
 class OrderRevisionSerializer(serializers.ModelSerializer):
