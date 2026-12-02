@@ -4,6 +4,7 @@ import hmac
 import logging
 import time
 from decimal import Decimal, InvalidOperation
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from uuid import uuid4
 
 import requests
@@ -54,6 +55,22 @@ def _cashfree_headers():
     }
 
 
+def _build_return_url(base_url, order, payment_type, gateway_order_id):
+    """
+    Frontend return page URL with everything it needs:
+      order_id    -> OUR order id (the page loads /orders/orders/<order_id>/)
+      type        -> token | final
+      cf_order_id -> Cashfree's order id (the page calls /payments/verify/<cf_order_id>/)
+    Any query string already in the setting is kept, but these keys win.
+    """
+    parts = urlsplit(base_url)
+    query = dict(parse_qsl(parts.query, keep_blank_values=True))
+    query.update(
+        {"order_id": str(order.id), "type": payment_type, "cf_order_id": gateway_order_id}
+    )
+    return urlunsplit(parts._replace(query=urlencode(query)))
+
+
 def _customer_phone(user):
     profile = getattr(user, "profile", None)
     phone = getattr(profile, "mobile_number", None) if profile else None
@@ -100,10 +117,11 @@ def create_payment(request, order_id):
     }
 
     # Where Cashfree sends the user after checkout, and where it posts the webhook.
-    # Cashfree replaces "{order_id}" in return_url with the gateway order id.
     order_meta = {}
     if settings.CASHFREE_RETURN_URL:
-        order_meta["return_url"] = settings.CASHFREE_RETURN_URL
+        order_meta["return_url"] = _build_return_url(
+            settings.CASHFREE_RETURN_URL, order, payment_type, gateway_order_id
+        )
     if settings.CASHFREE_NOTIFY_URL:
         order_meta["notify_url"] = settings.CASHFREE_NOTIFY_URL
     if order_meta:
@@ -140,7 +158,8 @@ def create_payment(request, order_id):
     return Response(
         {
             "payment_session_id": data.get("payment_session_id"),
-            "order_id": gateway_order_id,
+            "order_id": order.id,                    # our order id
+            "gateway_order_id": gateway_order_id,    # Cashfree's order id
         }
     )
 

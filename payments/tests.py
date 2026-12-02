@@ -74,7 +74,8 @@ class CreatePaymentTests(APITestCase):
         r2 = self.client.post(f"/payments/create/{self.order.id}/", {"payment_type": "token"})
         self.assertEqual(r1.status_code, 200)
         self.assertEqual(r1.data["payment_session_id"], "sess_123")
-        self.assertNotEqual(r1.data["order_id"], r2.data["order_id"])
+        self.assertEqual(r1.data["order_id"], self.order.id)
+        self.assertNotEqual(r1.data["gateway_order_id"], r2.data["gateway_order_id"])
         self.assertEqual(Payment.objects.filter(amount=Decimal("300.00")).count(), 2)
         self.assertIn("timeout", post.call_args.kwargs)
 
@@ -257,12 +258,16 @@ class VerifyPaymentTests(APITestCase):
         self.assertEqual(get.call_count, 1)
         self.assertEqual(CouponUsage.objects.count(), 1)
 
-    @override_settings(CASHFREE_RETURN_URL="https://app/payment/status?order_id={order_id}",
+    @override_settings(CASHFREE_RETURN_URL="https://app/dashboard/payment/return",
                        CASHFREE_NOTIFY_URL="https://api/payments/webhook/")
     @mock.patch("payments.views.requests.post", return_value=gateway_ok())
     def test_create_sends_return_and_notify_urls(self, post):
         resp = self.client.post(f"/payments/create/{self.order.id}/", {"payment_type": "token"})
         self.assertEqual(resp.status_code, 200)
         meta = post.call_args.kwargs["json"]["order_meta"]
-        self.assertEqual(meta["return_url"], "https://app/payment/status?order_id={order_id}")
+        gateway_id = resp.data["gateway_order_id"]
+        self.assertEqual(
+            meta["return_url"],
+            f"https://app/dashboard/payment/return?order_id={self.order.id}&type=token&cf_order_id={gateway_id}",
+        )
         self.assertEqual(meta["notify_url"], "https://api/payments/webhook/")

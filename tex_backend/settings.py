@@ -274,12 +274,14 @@ CASHFREE_BASE_URL = config(
     "CASHFREE_BASE_URL", default="https://sandbox.cashfree.com/pg/orders"
 )
 CASHFREE_API_VERSION = config("CASHFREE_API_VERSION", default="2023-08-01")
-# Frontend page Cashfree redirects the user to after checkout. Cashfree fills in
-# "{order_id}"; that page then calls POST /payments/verify/<order_id>/.
-# Override in .env for local dev, e.g. http://localhost:5173/payment/status?order_id={order_id}
+# Frontend page Cashfree redirects the user to after checkout (route
+# "dashboard/payment/return" in the React app). The backend appends
+# ?order_id=<our id>&type=<token|final>&cf_order_id=<Cashfree id>; the page
+# then calls POST /payments/verify/<cf_order_id>/.
+# Override in .env for local dev: http://localhost:5173/dashboard/payment/return
 CASHFREE_RETURN_URL = config(
     "CASHFREE_RETURN_URL",
-    default="https://www.statexpro.com/payment/status?order_id={order_id}",
+    default="https://www.statexpro.com/dashboard/payment/return",
 )
 # Backend webhook Cashfree calls server-to-server (payments.views.cashfree_webhook).
 # Must be public HTTPS.
